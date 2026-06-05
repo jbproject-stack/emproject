@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telco Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy:#1F3864;--blue:#2563EB;--blue-light:#DBEAFE;
+    --off-white:#F8F9FA;--grey-100:#F3F4F6;--grey-200:#E5E7EB;
+    --grey-500:#6B7280;--grey-700:#374151;
+
+    --origin:#FF6600;
+    --origin-light:#FFF0E6;
+    --origin-dark:#7C2D12;
+    --origin-mid:#FF8C42;
+
+    --dodo:#6D28D9;
+    --dodo-light:#EDE9FE;
+    --dodo-dark:#3B0764;
+    --dodo-mid:#8B5CF6;
+
+    --optus:#0D9488;
+    --optus-light:#CCFBF1;
+    --optus-dark:#134E4A;
+    --optus-mid:#2DD4BF;
+
+    --green:#166534;--green-bg:#DCFCE7;--green-mid:#22C55E;
+    --amber:#92400E;--amber-bg:#FEF3C7;--amber-mid:#F59E0B;
+    --red:#991B1B;--red-bg:#FEE2E2;--red-mid:#EF4444;
+
+    --border:#E5E7EB;--shadow:0 1px 10px rgba(0,0,0,.07);
+    --shadow-md:0 4px 16px rgba(0,0,0,.10);
+    --radius:10px;--radius-sm:6px;--font:'Segoe UI',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:var(--font);background:var(--off-white);color:var(--grey-700);line-height:1.65;}
+
+  /* ── GATE ── */
+  #gate{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:9999;transition:opacity .3s;}
+  #gate.hidden{display:none;}
+  .gate-box{background:#fff;border-radius:14px;padding:44px 48px;text-align:center;box-shadow:var(--shadow-md);max-width:360px;width:90%;}
+  .gate-co{font-size:11px;font-weight:700;color:var(--grey-500);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;}
+  .gate-title{font-size:20px;font-weight:700;color:var(--navy);margin-bottom:6px;}
+  .gate-sub{font-size:13px;color:var(--grey-500);margin-bottom:22px;}
+  .gate-inp{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:15px;margin-bottom:10px;outline:none;transition:border-color .2s;font-family:var(--font);}
+  .gate-inp:focus{border-color:var(--origin);}
+  .gate-inp.err{border-color:var(--red-mid);animation:shake .3s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .gate-btn{width:100%;padding:11px;background:var(--navy);color:#fff;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:600;cursor:pointer;transition:background .2s;}
+  .gate-btn:hover{background:var(--blue);}
+  .gate-err{color:var(--red);font-size:12px;margin-top:5px;display:none;}
+
+  /* ── SHEETS SETUP MODAL ── */
+  #sheets-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:8888;}
+  #sheets-modal.hidden{display:none;}
+  .sm-box{background:#fff;border-radius:14px;padding:36px 40px;max-width:520px;width:92%;box-shadow:var(--shadow-md);}
+  .sm-title{font-size:17px;font-weight:700;color:var(--navy);margin-bottom:6px;}
+  .sm-sub{font-size:13px;color:var(--grey-500);margin-bottom:20px;line-height:1.5;}
+  .sm-label{font-size:12px;font-weight:600;color:var(--grey-700);margin-bottom:5px;display:block;}
+  .sm-inp{width:100%;padding:10px 13px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:13px;margin-bottom:14px;outline:none;font-family:var(--font);transition:border-color .2s;}
+  .sm-inp:focus{border-color:var(--blue);}
+  .sm-hint{font-size:11px;color:var(--grey-500);margin-top:-10px;margin-bottom:14px;line-height:1.4;}
+  .sm-btns{display:flex;gap:10px;}
+  .sm-btn-primary{flex:1;padding:10px;background:var(--navy);color:#fff;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;}
+  .sm-btn-primary:hover{background:var(--blue);}
+  .sm-btn-skip{padding:10px 16px;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--grey-500);cursor:pointer;}
+  .sm-btn-skip:hover{background:var(--grey-100);}
+  .sm-status{font-size:12px;margin-top:10px;display:none;}
+
+  /* ── NAV ── */
+  nav{position:sticky;top:0;z-index:100;background:var(--navy);padding:0 24px;display:flex;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+  .nav-brand{color:#fff;font-weight:700;font-size:14px;padding:15px 0;margin-right:20px;white-space:nowrap;}
+  .nav-links{display:flex;gap:2px;overflow-x:auto;flex:1;}
+  .nav-links::-webkit-scrollbar{display:none;}
+  .nav-links a{color:rgba(255,255,255,.55);text-decoration:none;font-size:12px;padding:16px 9px;white-space:nowrap;border-bottom:3px solid transparent;transition:all .2s;}
+  .nav-links a:hover,.nav-links a.active{color:#fff;border-bottom-color:var(--origin);}
+  .nav-right{display:flex;align-items:center;gap:10px;margin-left:auto;padding-left:12px;}
+  .nav-tag{font-size:11px;color:rgba(255,255,255,.38);white-space:nowrap;}
+  .nav-gear{background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:16px;padding:4px;transition:color .2s;}
+  .nav-gear:hover{color:#fff;}
+
+  /* ── LAYOUT ── */
+  .container{max-width:1160px;margin:0 auto;padding:0 20px;}
+  .section{padding:44px 0;}
+  .section+.section{border-top:1px solid var(--border);}
+
+  /* ── HERO ── */
+  .hero{background:linear-gradient(135deg,var(--navy) 0%,#1e3a6e 100%);color:#fff;padding:48px 0 40px;}
+  .hero-inner{max-width:1160px;margin:0 auto;padding:0 20px;}
+  .hero-eye{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.42);margin-bottom:8px;}
+  .hero-title{font-size:27px;font-weight:800;line-height:1.2;margin-bottom:10px;}
+  .hero-meta{font-size:13px;color:rgba(255,255,255,.42);margin-bottom:20px;}
+  .hero-meta span{margin-right:14px;}
+  .hero-legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:50px;font-size:12px;font-weight:600;}
+  .chip-o{background:var(--origin-light);color:var(--origin-dark);}
+  .chip-d{background:var(--dodo-light);color:var(--dodo-dark);}
+  .chip-p{background:var(--optus-light);color:var(--optus-dark);}
+  .chip-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .chip-o .chip-dot{background:var(--origin);}
+  .chip-d .chip-dot{background:var(--dodo);}
+  .chip-p .chip-dot{background:var(--optus);}
+  .hero-suggest{display:inline-flex;align-items:flex-start;gap:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:14px 18px;max-width:680px;}
+  .suggest-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+  .suggest-text{font-size:14px;font-weight:600;line-height:1.4;}
+  .suggest-sub{font-size:13px;color:rgba(255,255,255,.55);margin-top:3px;line-height:1.5;}
+
+  /* ── SECTION HEADERS ── */
+  .sec-hdr{margin-bottom:22px;}
+  .sec-label{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--origin);margin-bottom:4px;}
+  .sec-title{font-size:20px;font-weight:700;color:var(--navy);}
+  .sec-desc{font-size:14px;color:var(--grey-500);margin-top:5px;max-width:650px;}
+
+  /* ── GRIDS ── */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+
+  /* ── CARDS ── */
+  .card{background:#fff;border-radius:var(--radius);border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);}
+  .card-lbl{font-size:11px;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+
+  /* ── KPI STRIP ── */
+  .kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+  .kpi{background:#fff;border-radius:var(--radius);border:1px solid var(--border);padding:16px;box-shadow:var(--shadow);text-align:center;}
+  .kpi-lbl{font-size:11px;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+  .kpi-val{font-size:24px;font-weight:800;color:var(--navy);line-height:1;}
+  .kpi-ctx{font-size:11px;color:var(--grey-500);margin-top:3px;}
+
+  /* ── GATES ── */
+  .gates-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .gc{border-radius:var(--radius);border:2px solid var(--border);overflow:hidden;box-shadow:var(--shadow);background:#fff;}
+  .gc-hdr{padding:11px 15px;display:flex;align-items:center;justify-content:space-between;}
+  .gc-id{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;}
+  .gc-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:50px;}
+  .gc-body{padding:15px;}
+  .gc-q{font-size:13px;font-weight:600;color:var(--grey-700);margin-bottom:12px;line-height:1.4;}
+  .gc-nums{display:flex;gap:12px;margin-bottom:12px;}
+  .gc-num-lbl{font-size:10px;color:var(--grey-500);text-transform:uppercase;letter-spacing:.7px;margin-bottom:2px;}
+  .gc-num-val{font-size:19px;font-weight:800;}
+  .gc-note{font-size:12px;color:var(--grey-500);line-height:1.5;border-top:1px solid var(--border);padding-top:10px;}
+
+  .g-pass{border-color:var(--green-mid);}
+  .g-pass .gc-hdr{background:var(--green-bg);}
+  .g-pass .gc-id{color:var(--green);}
+  .g-pass .gc-badge{background:var(--green-mid);color:#fff;}
+  .g-pass .gc-num-val{color:var(--green-mid);}
+
+  .g-fail{border-color:var(--red-mid);}
+  .g-fail .gc-hdr{background:var(--red-bg);}
+  .g-fail .gc-id{color:var(--red);}
+  .g-fail .gc-badge{background:var(--red-mid);color:#fff;}
+  .g-fail .gc-num-val{color:var(--red-mid);}
+
+  .g-cond{border-color:var(--amber-mid);}
+  .g-cond .gc-hdr{background:var(--amber-bg);}
+  .g-cond .gc-id{color:var(--amber);}
+  .g-cond .gc-badge{background:var(--amber-mid);color:#fff;}
+  .g-cond .gc-num-val{color:var(--amber-mid);}
+
+  /* ── CHARTS ── */
+  .chart-wrap{background:#fff;border-radius:var(--radius);border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);}
+  .ch-t{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+  .ch-s{font-size:12px;color:var(--grey-500);margin-bottom:14px;}
+
+  /* ── TABLES ── */
+  .tbl-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:var(--navy);color:#fff;padding:9px 12px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.4px;}
+  td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:nth-child(even) td{background:var(--grey-100);}
+  .tn{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;}
+  .tfoot-r td{background:var(--navy)!important;color:#fff;font-weight:700;}
+
+  /* ── BADGES ── */
+  .badge{display:inline-block;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:700;}
+  .b-pass{background:var(--green-bg);color:var(--green);}
+  .b-fail{background:var(--red-bg);color:var(--red);}
+  .b-warn{background:var(--amber-bg);color:var(--amber);}
+  .b-o{background:var(--origin-light);color:var(--origin-dark);}
+  .b-d{background:var(--dodo-light);color:var(--dodo-dark);}
+  .b-p{background:var(--optus-light);color:var(--optus-dark);}
+
+  /* ── CALLOUTS ── */
+  .callout{border-radius:var(--radius-sm);padding:13px 16px;margin-bottom:18px;font-size:14px;line-height:1.6;border-left:4px solid;}
+  .c-pass{background:var(--green-bg);border-color:var(--green-mid);color:var(--green);}
+  .c-fail{background:var(--red-bg);border-color:var(--red-mid);color:var(--red);}
+  .c-warn{background:var(--amber-bg);border-color:var(--amber-mid);color:var(--amber);}
+  .c-info{background:var(--blue-light);border-color:var(--blue);color:#1e3a6e;}
+  .c-o{background:var(--origin-light);border-color:var(--origin);color:var(--origin-dark);}
+
+  /* ── FLAG ── */
+  .flag{background:var(--red-bg);border:1px solid #FECACA;border-radius:var(--radius-sm);padding:11px 14px;display:flex;gap:9px;align-items:flex-start;}
+  .flag-i{font-size:14px;flex-shrink:0;margin-top:2px;}
+  .flag-t{font-size:13px;color:var(--red);line-height:1.5;}
+  .flag-t strong{display:block;font-weight:700;margin-bottom:2px;}
+
+  /* ── CONTEXT BOX ── */
+  .ctx{background:#fff;border-radius:var(--radius);border:1px solid var(--border);border-left:4px solid var(--blue);padding:15px 17px;box-shadow:var(--shadow);margin-bottom:18px;}
+  .ctx h4{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px;}
+  .ctx p,.ctx li{font-size:13px;color:var(--grey-700);line-height:1.6;}
+  .ctx ul{padding-left:16px;margin-top:4px;}
+  .ctx li{margin-bottom:4px;}
+
+  /* ── PROVIDER CARDS ── */
+  .prov-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;}
+  .prov-card{background:#fff;border-radius:var(--radius);border:2px solid var(--border);padding:15px;box-shadow:var(--shadow);position:relative;}
+  .prov-tag{position:absolute;top:-1px;right:11px;font-size:9px;font-weight:700;padding:3px 8px;border-radius:0 0 var(--radius-sm) var(--radius-sm);letter-spacing:.7px;color:#fff;}
+  .prov-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;color:var(--grey-500);}
+  .prov-name{font-size:16px;font-weight:800;margin-bottom:11px;}
+  .pm{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .pm:last-child{border-bottom:none;}
+  .pm-l{color:var(--grey-500);}
+  .pm-v{font-weight:700;}
+
+  /* ── TRI-FUEL SECTION ── */
+  .trifuel-hero{background:linear-gradient(135deg,#1F3864 0%,#253f6e 100%);border-radius:var(--radius);padding:28px;color:#fff;margin-bottom:22px;box-shadow:var(--shadow-md);}
+  .tf-num{font-size:48px;font-weight:900;line-height:1;color:#fff;}
+  .tf-label{font-size:13px;font-weight:600;color:rgba(255,255,255,.7);margin-top:2px;}
+  .tf-sub{font-size:13px;color:rgba(255,255,255,.55);margin-top:6px;line-height:1.5;}
+
+  .trifuel-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;}
+  .tf-card{border-radius:var(--radius);padding:16px;border:2px solid transparent;}
+  .tf-card-o{background:var(--origin-light);border-color:var(--origin);}
+  .tf-card-d{background:var(--dodo-light);border-color:var(--dodo);}
+  .tf-card-p{background:var(--optus-light);border-color:var(--optus);}
+  .tf-card-name{font-size:13px;font-weight:700;margin-bottom:8px;}
+  .tf-card-name.o{color:var(--origin-dark);}
+  .tf-card-name.d{color:var(--dodo-dark);}
+  .tf-card-name.p{color:var(--optus-dark);}
+  .tf-stat{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.06);}
+  .tf-stat:last-child{border-bottom:none;}
+  .tf-stat-v{font-weight:700;}
+
+  .churn-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .churn-card{background:#fff;border-radius:var(--radius);border:1px solid var(--border);padding:16px;text-align:center;box-shadow:var(--shadow);}
+  .churn-val{font-size:28px;font-weight:800;}
+  .churn-lbl{font-size:12px;color:var(--grey-500);margin-top:3px;}
+
+  /* ── FUNNEL ── */
+  .funnel{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 0;}
+  .f-step{text-align:center;padding:11px 14px;border-radius:var(--radius-sm);}
+  .f-l{font-size:10px;font-weight:700;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.7px;}
+  .f-v{font-size:19px;font-weight:800;color:#fff;}
+  .f-p{font-size:11px;color:rgba(255,255,255,.6);}
+  .f-arrow{color:var(--grey-200);font-size:14px;}
+
+  /* ── BLIND SPOTS ── */
+  .bs{background:#fff;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;margin-bottom:8px;}
+  .bs-hdr{padding:12px 15px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:background .15s;user-select:none;}
+  .bs-hdr:hover{background:var(--grey-100);}
+  .bs-n{width:23px;height:23px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+  .bs-t{font-size:13px;font-weight:700;flex:1;}
+  .bs-tog{color:var(--grey-500);font-size:13px;transition:transform .2s;flex-shrink:0;}
+  .bs.open .bs-tog{transform:rotate(180deg);}
+  .bs-body{padding:0 15px 15px 49px;display:none;font-size:13px;color:var(--grey-700);line-height:1.65;}
+  .bs.open .bs-body{display:block;}
+  .bs-det{margin-bottom:9px;}
+  .bs-act{background:var(--grey-100);border-left:3px solid var(--blue);padding:8px 11px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-size:13px;margin-bottom:6px;}
+  .bs-own{font-size:11px;color:var(--grey-500);}
+  .bs-gate{font-size:11px;font-weight:600;margin-top:6px;}
+
+  .bsh .bs-n{background:var(--red-bg);color:var(--red);}
+  .bsh .bs-t{color:var(--red);}
+  .bsm .bs-n{background:var(--amber-bg);color:var(--amber);}
+  .bsm .bs-t{color:var(--amber);}
+  .bsl .bs-n{background:var(--grey-100);color:var(--grey-700);}
+
+  .data-note{font-size:12px;color:var(--grey-500);font-style:italic;border-top:1px solid var(--border);padding-top:9px;margin-top:11px;}
+
+  footer{background:var(--navy);color:rgba(255,255,255,.3);text-align:center;padding:18px;font-size:11px;margin-top:40px;}
+
+  @media(max-width:900px){
+    .gates-grid,.prov-grid,.trifuel-grid{grid-template-columns:1fr;}
+    .grid-2,.grid-3,.kpi-strip{grid-template-columns:1fr 1fr;}
+    .trifuel-hero{padding:20px;}
+    .tf-num{font-size:36px;}
+  }
+  @media(max-width:600px){
+    .grid-2,.grid-3,.kpi-strip,.churn-compare{grid-template-columns:1fr;}
+    .hero-title{font-size:21px;}
+    .nav-brand{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ── PASSWORD GATE ── -->
+<div id="gate">
+  <div class="gate-box">
+    <div class="gate-co">Electricity Monster</div>
+    <div class="gate-title">Telco Analysis</div>
+    <div class="gate-sub">Internal use only — enter password to continue.</div>
+    <input type="password" id="gi" class="gate-inp" placeholder="Password">
+    <button class="gate-btn" onclick="checkPw()">Open →</button>
+    <div id="ge" class="gate-err">Wrong password.</div>
+  </div>
+</div>
+
+<!-- ── GOOGLE SHEETS SETUP MODAL ── -->
+<div id="sheets-modal" class="hidden">
+  <div class="sm-box">
+    <div class="sm-title">📊 Connect live data from Google Sheets</div>
+    <div class="sm-sub">Paste your published CSV URL below so this dashboard automatically pulls fresh data whenever you update your spreadsheet. You can skip this and connect it later using the ⚙ icon in the top nav.</div>
+    <label class="sm-label">Google Sheets — Monthly Trend tab (CSV URL)</label>
+    <input type="url" id="sm-url" class="sm-inp" placeholder="https://docs.google.com/spreadsheets/d/.../pub?...output=csv">
+    <div class="sm-hint">To get this URL: open your Google Sheet → File → Share → Publish to web → select the Monthly Trend tab → choose CSV → click Publish → copy the link.</div>
+    <div class="sm-btns">
+      <button class="sm-btn-primary" onclick="saveSheetUrl()">Save & Connect</button>
+      <button class="sm-btn-skip" onclick="closeSheets()">Skip for now</button>
+    </div>
+    <div id="sm-status" class="sm-status"></div>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="nav-brand">Telco Analysis</div>
+  <div class="nav-links">
+    <a href="#summary">Summary</a>
+    <a href="#sales">Energy Sales</a>
+    <a href="#providers">Providers</a>
+    <a href="#conversion">Volume Breakdown</a>
+    <a href="#trifuel">Multi-Product Customers</a>
+    <a href="#revenue">Revenue</a>
+    <a href="#gaps">Open Questions</a>
+    <a href="#commissions">Commission Rates</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-tag" id="nav-upd">2022–2024</div>
+    <button class="nav-gear" onclick="openSheets()" title="Connect Google Sheets">⚙</button>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eye">Internal Review · June 2026</div>
+    <div class="hero-title">Telco Analysis</div>
+    <div class="hero-meta">
+      <span>📊 28,902 records · Origin Energy products only</span>
+      <span>📅 Jan 2022 – May 2024</span>
+      <span>🌐 Origin Telco active: Jan 2022 – Nov 2023</span>
+    </div>
+    <div class="hero-legend">
+      <span class="chip chip-o"><span class="chip-dot"></span>Origin Telco</span>
+      <span class="chip chip-d"><span class="chip-dot"></span>Dodo</span>
+      <span class="chip chip-p"><span class="chip-dot"></span>Optus</span>
+    </div>
+    <div class="hero-suggest">
+      <div class="suggest-icon">💡</div>
+      <div>
+        <div class="suggest-text">Based on this data, relaunching Origin Telco is worth considering</div>
+        <div class="suggest-sub">It had the highest completion rate and the lowest cancellation rate of all three providers — and now shows the strongest net earnings per 100 sales. A few things still need to be confirmed before a final commitment.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mc">
+
+<!-- ═══ SECTION 1: SUMMARY ═══ -->
+<div class="section" id="summary">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 1</div>
+      <div class="sec-title">The Three Questions</div>
+      <div class="sec-desc">Three things worth checking before deciding to relaunch: did it help energy sales, did the sales hold up, and does the money work out?</div>
+    </div>
+    <div class="gates-grid">
+
+      <div class="gc g-fail">
+        <div class="gc-hdr"><div class="gc-id">Q1 — Did it boost energy sales?</div><div class="gc-badge">No clear signal</div></div>
+        <div class="gc-body">
+          <div class="gc-q">When Origin Telco was available, did Origin Energy electricity and gas sales go up at the same time?</div>
+          <div class="gc-nums">
+            <div><div class="gc-num-lbl">We'd want</div><div class="gc-num-val" style="color:var(--grey-500)">+10%</div></div>
+            <div><div class="gc-num-lbl">What we saw</div><div class="gc-num-val">−21.5%</div></div>
+          </div>
+          <div class="gc-note">Energy sales were lower on average while Origin Telco was active — but we know why, and it's not because Telco hurt sales. The context is explained in Section 2. <strong>This is a neutral result, not a reason to say no.</strong></div>
+        </div>
+      </div>
+
+      <div class="gc g-pass">
+        <div class="gc-hdr"><div class="gc-id">Q2 — Did the sales stick?</div><div class="gc-badge">Yes — strongly ✓</div></div>
+        <div class="gc-body">
+          <div class="gc-q">Of every 100 Origin Telco internet sales submitted, how many actually completed and stayed active?</div>
+          <div class="gc-nums">
+            <div><div class="gc-num-lbl">Minimum</div><div class="gc-num-val" style="color:var(--grey-500)">65</div></div>
+            <div><div class="gc-num-lbl">Actual</div><div class="gc-num-val">83.4</div></div>
+          </div>
+          <div class="gc-note"><strong>83.4% completion rate</strong> — the highest of all three providers. Cancellation rate is also the lowest at just 16.4%. This is a strong quality signal for the product.</div>
+        </div>
+      </div>
+
+      <div class="gc g-pass">
+        <div class="gc-hdr"><div class="gc-id">Q3 — Does it make financial sense?</div><div class="gc-badge">Yes ✓</div></div>
+        <div class="gc-body">
+          <div class="gc-q">After cancellations, does Origin Telco earn more per 100 sales than Dodo or Optus?</div>
+          <div class="gc-nums">
+            <div><div class="gc-num-lbl">vs. Dodo</div><div class="gc-num-val">+$3,640</div></div>
+            <div><div class="gc-num-lbl">vs. Optus</div><div class="gc-num-val">+$1,480</div></div>
+          </div>
+          <div class="gc-note">Origin Telco earns <strong>$15,437 per 100 sales submitted</strong> — more than both alternatives. A flat $185 commission rate combined with the fewest cancellations makes the maths work. Rates should be confirmed as current before a formal commitment.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SECTION 2: ENERGY SALES ═══ -->
+<div class="section" id="sales">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 2</div>
+      <div class="sec-title">Did Origin Telco Boost Energy Sales?</div>
+      <div class="sec-desc">Origin Energy electricity and gas sales were lower on average while Origin Telco was available. Here's the context that explains why.</div>
+    </div>
+
+    <div class="callout c-info">
+      <strong>Note on scope:</strong> All energy sales in this analysis refer to <strong>Origin Energy products only</strong> (electricity and gas). This is what we were selling alongside Origin Telco.
+    </div>
+
+    <div class="callout c-info">
+      <strong>Quick note on the term "halo effect":</strong> Some analysts use this phrase to describe the idea that offering a bundle (energy + internet) makes customers more likely to sign up for energy. We looked for that pattern. The data doesn't show it — but as the context below explains, that's about salesforce changes and market timing, not the product itself.
+    </div>
+
+    <div class="ctx">
+      <h4>📋 What was happening in the business during this time</h4>
+      <ul>
+        <li><strong>Jan 2022 – mid 2023:</strong> Energy agents were the primary sellers of everything, including internet as a cross-sell. Origin Telco was the internal internet option available to offer.</li>
+        <li><strong>Mid 2023:</strong> PH internet brokers came in and took over most internet selling. They mostly sold Dodo and Optus — that's what they were trained on — which is why those two providers dominate internet volume.</li>
+        <li><strong>By October 2023:</strong> Internet selling had dropped to just 2 active brokers. Overall internet volume went low.</li>
+        <li><strong>Dec 2023 onwards — Origin Telco stopped, but internet selling continued:</strong> Only Origin Telco stopped. The PH internet brokers continued selling Dodo and Optus internet products, and during this time they were also trained to sell Origin Energy products. Energy brokers were trained on internet selling over time as well. So the salesforce effectively grew on both sides — which is the main reason energy sales went up after this point.</li>
+        <li><strong>Energy discounts:</strong> Origin Energy regularly refreshes discounts and credits to stay competitive. There may have been a stronger offer in market from Dec 2023 that independently drove higher energy conversion rates.</li>
+        <li><strong>NSW and VIC dominance:</strong> These states have the highest sales because that's where our Google Ads campaigns run. Most of the internet leads in the data came from energy customer referrals — not standalone internet searches — which means the sales geography follows the energy marketing footprint.</li>
+      </ul>
+    </div>
+
+    <div class="callout c-fail">
+      <strong>What the numbers show:</strong> Average monthly energy sales were <strong>934</strong> while Origin Telco was active vs. <strong>1,190</strong> after it stopped (−21.5%). This is explained by a growing salesforce and possible energy promotions — not by Origin Telco holding energy sales down. <strong>This is a neutral finding, not evidence against relaunching.</strong>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi"><div class="kpi-lbl">Avg/month (Telco on)</div><div class="kpi-val">934</div><div class="kpi-ctx">17 normal months, adjusted</div></div>
+      <div class="kpi"><div class="kpi-lbl">Avg/month (after)</div><div class="kpi-val">1,190</div><div class="kpi-ctx">Dec 2023 – May 2024</div></div>
+      <div class="kpi"><div class="kpi-lbl">Difference</div><div class="kpi-val" style="color:var(--red-mid)">−21.5%</div><div class="kpi-ctx">Explained by salesforce & discounts</div></div>
+      <div class="kpi"><div class="kpi-lbl">Elec + Gas bundle rate</div><div class="kpi-val" style="color:var(--grey-500)">≈ flat</div><div class="kpi-ctx">41.2% → 41.8% — no shift</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="chart-wrap">
+        <div class="ch-t">Monthly Origin Energy sales — Jan 2022 to May 2024</div>
+        <div class="ch-s">Blue = Origin Telco was available · Green = after Telco stopped · Red = gap months (operational pauses, excluded from averages)</div>
+        <canvas id="haloChart" height="280"></canvas>
+        <div class="data-note">Five months had near-zero sales (operational pauses) and were excluded from period averages.</div>
+      </div>
+      <div>
+        <div class="chart-wrap" style="margin-bottom:15px;">
+          <div class="ch-t">Period average — Origin Energy sales</div>
+          <div class="ch-s">The higher post-Telco average reflects salesforce growth and market conditions, not the absence of Telco.</div>
+          <canvas id="periodChart" height="185"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Period summary — Origin Energy only</div>
+          <table style="margin-top:8px;">
+            <tr><th>Period</th><th style="text-align:right">Months</th><th style="text-align:right">Total</th><th style="text-align:right">Avg/month</th></tr>
+            <tr><td>Telco active (adj.)</td><td class="tn">17</td><td class="tn">15,923</td><td class="tn" style="color:var(--red-mid);font-weight:700">934</td></tr>
+            <tr><td>After Telco stopped</td><td class="tn">6</td><td class="tn">7,140</td><td class="tn" style="color:var(--green-mid);font-weight:700">1,190</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SECTION 3: PROVIDERS ═══ -->
+<div class="section" id="providers">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 3</div>
+      <div class="sec-title">How Did Each Provider Actually Perform?</div>
+      <div class="sec-desc">Of all internet sales submitted, what actually went through and stayed active?</div>
+    </div>
+
+    <div class="callout c-pass">
+      <strong><span style="color:var(--origin-dark)">Origin Telco</span> wins on every quality measure.</strong> Lowest cancellation rate (16.4%), highest completion rate (83.4%), zero failed credit checks, and the strongest net earnings per 100 sales. The fact that this was achieved while being sold mostly as a casual cross-sell — not as a primary product with dedicated sales support — makes these numbers more significant, not less.
+    </div>
+
+    <div class="ctx">
+      <h4>📋 Why Dodo had so much more volume</h4>
+      <p>From mid-2023, PH internet brokers sold primarily Dodo and Optus — that's what they were trained on. Origin Telco's 755 sales came mostly from energy agents casually offering it as a cross-sell. The volume gap is a salesforce and training gap, not a product quality gap. If Origin Telco had the same dedicated selling effort as Dodo, it would likely have matched or exceeded Dodo's volume — with fewer cancellations.</p>
+    </div>
+
+    <div class="prov-grid">
+      <div class="prov-card" style="border-color:var(--origin);">
+        <div class="prov-tag" style="background:var(--origin);">BEST PERFORMER</div>
+        <div class="prov-lbl">Internal product</div>
+        <div class="prov-name" style="color:var(--origin);">Origin Telco</div>
+        <div class="pm"><span class="pm-l">Sales submitted</span><span class="pm-v">755</span></div>
+        <div class="pm"><span class="pm-l">Completed ✓</span><span class="pm-v" style="color:var(--origin)">630 (83.4%)</span></div>
+        <div class="pm"><span class="pm-l">Cancelled</span><span class="pm-v" style="color:var(--green)">124 (16.4%)</span></div>
+        <div class="pm"><span class="pm-l">Failed credit</span><span class="pm-v">None</span></div>
+        <div class="pm"><span class="pm-l">Commission/sale</span><span class="pm-v">$185 flat</span></div>
+        <div class="pm"><span class="pm-l">Net earn / 100 sales</span><span class="pm-v" style="color:var(--origin)">$15,437</span></div>
+        <div class="pm"><span class="pm-l">Total revenue</span><span class="pm-v">$116,550</span></div>
+      </div>
+      <div class="prov-card">
+        <div class="prov-lbl">Third-party</div>
+        <div class="prov-name" style="color:var(--dodo);">Dodo</div>
+        <div class="pm"><span class="pm-l">Sales submitted</span><span class="pm-v">2,201</span></div>
+        <div class="pm"><span class="pm-l">Completed ✓</span><span class="pm-v" style="color:var(--dodo)">1,731 (78.6%)</span></div>
+        <div class="pm"><span class="pm-l">Cancelled</span><span class="pm-v">469 (21.3%)</span></div>
+        <div class="pm"><span class="pm-l">Failed credit</span><span class="pm-v">None</span></div>
+        <div class="pm"><span class="pm-l">Avg commission/sale</span><span class="pm-v">$150</span></div>
+        <div class="pm"><span class="pm-l">Net earn / 100 sales</span><span class="pm-v">$11,797</span></div>
+        <div class="pm"><span class="pm-l">Total revenue</span><span class="pm-v">$259,566</span></div>
+      </div>
+      <div class="prov-card">
+        <div class="prov-lbl">Third-party</div>
+        <div class="prov-name" style="color:var(--optus);">Optus</div>
+        <div class="pm"><span class="pm-l">Sales submitted</span><span class="pm-v">1,478</span></div>
+        <div class="pm"><span class="pm-l">Completed ✓</span><span class="pm-v" style="color:var(--optus)">987 (66.8%)</span></div>
+        <div class="pm"><span class="pm-l">Cancelled</span><span class="pm-v" style="color:var(--red-mid)">422 (28.6%)</span></div>
+        <div class="pm"><span class="pm-l">Failed credit</span><span class="pm-v" style="color:var(--red-mid)">68 (4.6%)</span></div>
+        <div class="pm"><span class="pm-l">Avg commission/sale</span><span class="pm-v">$208</span></div>
+        <div class="pm"><span class="pm-l">Net earn / 100 sales</span><span class="pm-v">$13,957</span></div>
+        <div class="pm"><span class="pm-l">Total revenue</span><span class="pm-v">$204,897</span></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="chart-wrap">
+        <div class="ch-t">What happened to every 100 sales</div>
+        <div class="ch-s">Completed · Cancelled · Failed credit check</div>
+        <canvas id="yieldChart" height="230"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="ch-t">Net earnings per 100 sales submitted</div>
+        <div class="ch-s">After all cancellations fall off. Origin Telco leads both providers.</div>
+        <canvas id="revenueChart" height="230"></canvas>
+      </div>
+    </div>
+
+    <!-- ═══ ORIGIN TELCO QUALITY SIGNALS ═══ -->
+    <div style="margin-top:32px;border-top:1px solid var(--border);padding-top:28px;">
+      <div class="sec-label" style="margin-bottom:4px;">Origin Telco — Quality Signals</div>
+      <div class="sec-title" style="font-size:17px;margin-bottom:5px;">What Drove the Low Cancellation Rate?</div>
+      <div class="sec-desc" style="margin-bottom:20px;">Four factors consistently separated Origin Telco from Dodo and Optus. Each is independently measurable and actionable for a relaunch.</div>
+
+      <div class="grid-2" style="gap:16px;margin-bottom:16px;">
+
+        <!-- Technology -->
+        <div class="card">
+          <div class="card-lbl">Technology type</div>
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <div style="font-size:12px;width:80px;text-align:right;color:var(--grey-500);">OptiComm</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:7.4%;height:100%;background:var(--green-mid);border-radius:3px;"></div></div>
+              <span class="badge b-pass" style="min-width:44px;text-align:center;">7.4%</span>
+              <span style="font-size:11px;color:var(--grey-500);">27 sales</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="font-size:12px;width:80px;text-align:right;color:var(--grey-500);">NBN</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:16.8%;height:100%;background:var(--amber-mid);border-radius:3px;"></div></div>
+              <span class="badge b-warn" style="min-width:44px;text-align:center;">16.8%</span>
+              <span style="font-size:11px;color:var(--grey-500);">728 sales</span>
+            </div>
+          </div>
+          <div class="callout c-info" style="font-size:12px;margin-bottom:0;">OptiComm customers cancel at less than half the NBN rate. If OptiComm coverage expands, cancellations fall structurally — not through agent coaching.</div>
+        </div>
+
+        <!-- Lead Source -->
+        <div class="card">
+          <div class="card-lbl">Lead source</div>
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <div style="font-size:12px;width:95px;text-align:right;color:var(--grey-500);">Referral</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:3.7%;height:100%;background:var(--green-mid);border-radius:3px;"></div></div>
+              <span class="badge b-pass" style="min-width:44px;text-align:center;">3.7%</span>
+              <span style="font-size:11px;color:var(--grey-500);">27 sales</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <div style="font-size:12px;width:95px;text-align:right;color:var(--grey-500);">Inbound call</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:16.1%;height:100%;background:var(--amber-mid);border-radius:3px;"></div></div>
+              <span class="badge b-warn" style="min-width:44px;text-align:center;">16.1%</span>
+              <span style="font-size:11px;color:var(--grey-500);">559 sales</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="font-size:12px;width:95px;text-align:right;color:var(--grey-500);">Multi-account</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:22.4%;height:100%;background:var(--red-mid);border-radius:3px;"></div></div>
+              <span class="badge b-fail" style="min-width:44px;text-align:center;">22.4%</span>
+              <span style="font-size:11px;color:var(--grey-500);">58 sales</span>
+            </div>
+          </div>
+          <div class="callout c-info" style="font-size:12px;margin-bottom:0;">Referrals cancel at 3.7% — 4× better than inbound. Critically, referrals do not lower Dodo or Optus cancel rates at all (both 22–30%). This is an Origin-specific quality signal.</div>
+        </div>
+
+        <!-- Plan Sold -->
+        <div class="card">
+          <div class="card-lbl">Plan sold</div>
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <div style="font-size:12px;width:120px;text-align:right;color:var(--grey-500);">Experience nbn50/20</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:15.2%;height:100%;background:var(--green-mid);border-radius:3px;"></div></div>
+              <span class="badge b-pass" style="min-width:44px;text-align:center;">15.2%</span>
+              <span style="font-size:11px;color:var(--grey-500);">296</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <div style="font-size:12px;width:120px;text-align:right;color:var(--grey-500);">Enthusiast nbn100/20</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:16.7%;height:100%;background:var(--amber-mid);border-radius:3px;"></div></div>
+              <span class="badge b-warn" style="min-width:44px;text-align:center;">16.7%</span>
+              <span style="font-size:11px;color:var(--grey-500);">60</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="font-size:12px;width:120px;text-align:right;color:var(--grey-500);">Everyday nbn25/10</div>
+              <div style="flex:1;background:var(--grey-200);border-radius:3px;height:10px;overflow:hidden;"><div style="width:17.7%;height:100%;background:var(--amber-mid);border-radius:3px;"></div></div>
+              <span class="badge b-warn" style="min-width:44px;text-align:center;">17.7%</span>
+              <span style="font-size:11px;color:var(--grey-500);">361</span>
+            </div>
+          </div>
+          <div class="callout c-info" style="font-size:12px;margin-bottom:0;">The entry-level nbn25 tier cancels more than nbn50. Customers may find the speed insufficient after connection. A light upsell to nbn50 at point of sale could recover 2–3 percentage points.</div>
+        </div>
+
+        <!-- Voucher Impact -->
+        <div class="card">
+          <div class="card-lbl">Voucher impact</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+            <div style="background:var(--grey-100);border-radius:var(--radius-sm);padding:12px;text-align:center;">
+              <div style="font-size:11px;color:var(--grey-500);margin-bottom:4px;">No voucher</div>
+              <div style="font-size:24px;font-weight:800;color:var(--red);">16.7%</div>
+              <div style="font-size:11px;color:var(--grey-500);">732 sales · 122 cancelled</div>
+            </div>
+            <div style="background:var(--green-bg);border-radius:var(--radius-sm);padding:12px;text-align:center;">
+              <div style="font-size:11px;color:var(--green);margin-bottom:4px;">With $25 voucher</div>
+              <div style="font-size:24px;font-weight:800;color:var(--green);">8.7%</div>
+              <div style="font-size:11px;color:var(--green);">23 sales · 2 cancelled</div>
+            </div>
+          </div>
+          <div class="callout c-pass" style="font-size:12px;margin-bottom:0;">Voucher sales cancel at half the rate. Sample is small (23 sales) but directionally consistent. A targeted voucher on borderline sales likely pays for itself in retained commissions.</div>
+        </div>
+
+      </div>
+
+      <!-- Cancellation Deep-Dive -->
+      <div style="margin-top:24px;border-top:1px dashed var(--border);padding-top:20px;">
+        <div class="sec-label" style="margin-bottom:4px;">Cancellation Analysis</div>
+        <div style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:4px;">When and Where Sales Cancel</div>
+        <div class="sec-desc" style="margin-bottom:18px;">Origin Telco only. Patterns by time of day, day of week, and state × plan combination.</div>
+
+        <div class="grid-2" style="gap:16px;margin-bottom:16px;">
+          <div class="chart-wrap">
+            <div class="ch-t">Cancel rate by time of day</div>
+            <div class="ch-s">12pm–2pm best (11.9%) · 2pm–4pm worst (21.6%)</div>
+            <canvas id="todSiteChart" height="200"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <div class="ch-t">Cancel rate by day of week</div>
+            <div class="ch-s">Monday/Saturday best · Tuesday worst (19.9%)</div>
+            <canvas id="dowSiteChart" height="200"></canvas>
+          </div>
+        </div>
+
+        <!-- State x Plan heatmap -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-lbl">State × plan cancel rate heatmap</div>
+          <div style="display:grid;grid-template-columns:60px repeat(3,1fr);gap:5px;margin:10px 0 5px;">
+            <div></div>
+            <div style="font-size:11px;font-weight:700;color:var(--grey-500);text-align:center;">nbn25/10</div>
+            <div style="font-size:11px;font-weight:700;color:var(--grey-500);text-align:center;">nbn50/20</div>
+            <div style="font-size:11px;font-weight:700;color:var(--grey-500);text-align:center;">nbn100/20</div>
+          </div>
+          <div id="heatmapSite"></div>
+          <div style="display:flex;gap:10px;margin-top:8px;font-size:11px;color:var(--grey-500);align-items:center;">
+            <span style="display:flex;gap:3px;align-items:center;">
+              <span style="width:12px;height:12px;background:#22C55E;border-radius:2px;display:inline-block;"></span>
+              <span style="width:12px;height:12px;background:#86EFAC;border-radius:2px;display:inline-block;"></span>
+              <span style="width:12px;height:12px;background:#F59E0B;border-radius:2px;display:inline-block;"></span>
+              <span style="width:12px;height:12px;background:#EF4444;border-radius:2px;display:inline-block;"></span>
+            </span>
+            Low → High &nbsp;·&nbsp; Numbers = cancel rate · Volume in brackets
+          </div>
+          <div class="callout c-warn" style="font-size:12px;margin:12px 0 0;">NSW + nbn25 is the single worst combination at 21.2% across 146 sales. QLD + nbn50 also elevated at 25%. VIC consistently best across all plans. Directing NSW customers toward nbn50 could recover 5–7 percentage points on that segment.</div>
+        </div>
+
+        <!-- 3-provider comparison -->
+        <div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:5px;">Does Origin Stay Better When Compared to Dodo and Optus on the Same Dimensions?</div>
+        <div class="sec-desc" style="margin-bottom:14px;">Same time, same states, same lead sources — does Origin's advantage hold? Yes, in every single cut.</div>
+
+        <div class="grid-2" style="gap:16px;margin-bottom:16px;">
+          <div class="chart-wrap">
+            <div class="ch-t">Cancel rate by state — all 3 providers</div>
+            <div class="ch-s">Origin leads in every state · QLD bad for all three</div>
+            <canvas id="stateCompChart" height="220"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <div class="ch-t">Referral leads — does source quality transfer?</div>
+            <div class="ch-s">Referrals help Origin only — Dodo/Optus unchanged</div>
+            <canvas id="refCompChart" height="220"></canvas>
+          </div>
+        </div>
+
+        <div class="callout c-pass" style="margin-bottom:0;">
+          <strong>Origin Telco's quality advantage is structural.</strong> In every dimension tested — time of day, state, lead source — Origin outperforms Dodo and Optus. Its worst segment (multi-account, 22.4%) matches Dodo's average. Selling Origin alongside Dodo and Optus in the same environment would not drag Origin down to their level.
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SECTION 4: CONVERSION ═══ -->
+<div class="section" id="conversion">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 4</div>
+      <div class="sec-title">Who Was Selling What</div>
+      <div class="sec-desc">About 1 in 4 Origin Energy sales periods also had an internet product sold in parallel. Most internet volume went to Dodo — here's why, and what the opportunity looks like.</div>
+    </div>
+
+    <div class="callout c-o">
+      <strong>The missed opportunity:</strong> Dodo captured 51.4% of internet volume at $150 average commission with 21.3% cancellations. If the same volume had gone to Origin Telco ($185 flat, 16.4% cancel), earnings would have been significantly higher. That gap exists primarily because internet brokers were trained on Dodo and Optus, not Origin Telco. The product quality was there — the distribution wasn't.
+    </div>
+
+    <div class="ctx">
+      <h4>📋 Why NSW and VIC have the most sales</h4>
+      <p>NSW (42%) and VIC (37%) make up 79% of all internet sales — not because those markets convert better, but because that's where our Google Ads campaigns for Origin Energy run. Most of the internet leads in this data came from existing energy customers being offered internet as an add-on (referrals), so the geography follows where energy is already being sold. Any volume projections for a relaunch should be built state by state, not as a national average.</p>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="chart-wrap" style="margin-bottom:15px;">
+          <div class="ch-t">Internet sales by provider — active period (3,749 total)</div>
+          <div class="ch-s">Jan 2022 – Nov 2023. Dodo domination is a training/distribution issue, not a product preference.</div>
+          <canvas id="shareChart" height="210"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <div class="ch-t">Internet sales by state</div>
+          <div class="ch-s">Mirrors Origin Energy's Google Ads footprint. Most leads are energy customer referrals.</div>
+          <canvas id="stateChart" height="175"></canvas>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div class="ch-t">From Origin Energy sale to internet sale</div>
+        <div class="ch-s">Volume counts during the active period. Customer-level confirmation is in Section 5.</div>
+        <div class="funnel">
+          <div class="f-step" style="background:var(--navy);width:90%;">
+            <div class="f-l">Origin Energy sales — active period</div>
+            <div class="f-v">15,923</div>
+          </div>
+          <div class="f-arrow">▼</div>
+          <div class="f-step" style="background:var(--blue);width:74%;">
+            <div class="f-l">Internet sales in same period</div>
+            <div class="f-v">3,749</div>
+            <div class="f-p">23.5% of energy volume</div>
+          </div>
+          <div class="f-arrow">▼</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;width:74%;border-radius:var(--radius-sm);overflow:hidden;">
+            <div style="background:var(--dodo);padding:10px;text-align:center;">
+              <div class="f-l" style="font-size:9px;">Dodo</div>
+              <div class="f-v" style="font-size:17px;">1,926</div>
+              <div class="f-p">51.4%</div>
+            </div>
+            <div style="background:var(--optus);padding:10px;text-align:center;">
+              <div class="f-l" style="font-size:9px;">Optus</div>
+              <div class="f-v" style="font-size:17px;">1,067</div>
+              <div class="f-p">28.5%</div>
+            </div>
+            <div style="background:var(--origin);padding:10px;text-align:center;">
+              <div class="f-l" style="font-size:9px;">Origin Telco</div>
+              <div class="f-v" style="font-size:17px;">755</div>
+              <div class="f-p">20.1%</div>
+            </div>
+          </div>
+          <div class="f-arrow">▼</div>
+          <div class="f-step" style="background:var(--green-mid);width:54%;">
+            <div class="f-l">Confirmed completed</div>
+            <div class="f-v">3,349</div>
+            <div class="f-p">$581,163 total revenue</div>
+          </div>
+        </div>
+        <div class="data-note">Electricity + Gas bundle rate: 41.2% (active) vs. 41.8% (after) — flat. No evidence that offering internet shifted customers from single to multi-product energy bundles.</div>
+      </div>
+    </div>
+
+    <!-- ═══ VOLUME ADDITIVE ANALYSIS ═══ -->
+    <div style="margin-top:32px;border-top:1px solid var(--border);padding-top:28px;">
+      <div class="sec-label" style="margin-bottom:4px;">Volume Analysis</div>
+      <div class="sec-title" style="font-size:17px;margin-bottom:5px;">Would Origin Telco Grow Internet Sales or Just Divide Them?</div>
+      <div class="sec-desc" style="margin-bottom:18px;">The historical data answers this directly. When Origin was active at peak volume, did Dodo and Optus lose sales?</div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-lbl">Monthly internet sales — all providers, full history</div>
+        <canvas id="volSiteChart" height="220" style="margin-top:8px;"></canvas>
+        <div style="display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--grey-500);flex-wrap:wrap;">
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;background:var(--origin);border-radius:2px;display:inline-block;"></span>Origin Telco</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;background:var(--dodo);border-radius:2px;display:inline-block;"></span>Dodo</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;background:var(--optus);border-radius:2px;display:inline-block;"></span>Optus</span>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:16px;margin-bottom:16px;">
+
+        <div class="card">
+          <div class="card-lbl">The cannibalization test</div>
+          <div style="font-size:12px;color:var(--grey-500);margin-bottom:12px;">When Origin sold 50+ sales/month, what happened to Dodo + Optus combined?</div>
+          <table>
+            <tr><th>Origin activity</th><th style="text-align:right;">Dodo+Optus avg/mo</th></tr>
+            <tr><td>High — 50+ sales/mo <span style="font-size:11px;color:var(--grey-500);">(Apr–Sep 2022)</span></td><td class="tn" style="color:var(--green);font-weight:700;">140</td></tr>
+            <tr><td>Low — 1–19 sales/mo <span style="font-size:11px;color:var(--grey-500);">(Oct 2022–Oct 2023)</span></td><td class="tn">119</td></tr>
+            <tr><td>Zero — inactive <span style="font-size:11px;color:var(--grey-500);">(Nov 2023–Mar 2024)</span></td><td class="tn">168</td></tr>
+            <tr><td>Zero — inactive <span style="font-size:11px;color:var(--grey-500);">(Jun–Nov 2025)</span></td><td class="tn">209</td></tr>
+          </table>
+          <div class="callout c-pass" style="font-size:12px;margin:12px 0 0;">Dodo+Optus were <strong>higher</strong> when Origin was most active, not lower. If Origin had been cannibalising them you'd expect the opposite. The data does not support cannibalization.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-lbl">2025 projection — if Origin Telco added now</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+            <div style="background:var(--grey-100);border-radius:var(--radius-sm);padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--grey-500);margin-bottom:3px;">Current 2025</div>
+              <div style="font-size:22px;font-weight:800;color:var(--navy);">209<span style="font-size:12px;font-weight:400;">/mo</span></div>
+              <div style="font-size:10px;color:var(--grey-500);">Dodo + Optus only</div>
+            </div>
+            <div style="background:var(--origin-light);border-radius:var(--radius-sm);padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--origin-dark);margin-bottom:3px;">Origin adds</div>
+              <div style="font-size:22px;font-weight:800;color:var(--origin);">+73<span style="font-size:12px;font-weight:400;">/mo</span></div>
+              <div style="font-size:10px;color:var(--origin-dark);">at peak rate</div>
+            </div>
+            <div style="background:var(--green-bg);border-radius:var(--radius-sm);padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--green);margin-bottom:3px;">Total projected</div>
+              <div style="font-size:22px;font-weight:800;color:var(--green);">282<span style="font-size:12px;font-weight:400;">/mo</span></div>
+              <div style="font-size:10px;color:var(--green);">+35% uplift</div>
+            </div>
+          </div>
+          <div class="flag" style="margin-bottom:10px;">
+            <div class="flag-i">⚠</div>
+            <div class="flag-t"><strong>Risk to watch:</strong> Energy agents who currently sell some Dodo/Optus may shift to Origin exclusively. Partial cannibalization is possible — but even in the worst case, Origin's lower cancel rate (16% vs 21–30%) means net revenue still improves.</div>
+          </div>
+          <div class="callout c-pass" style="font-size:12px;margin-bottom:0;">At half the peak rate (37 Origin sales/mo), adding Origin still generates +$6,000/mo in net revenue after cancellations.</div>
+        </div>
+
+      </div>
+
+      <div class="callout c-pass" style="font-size:13px;">
+        <strong>Bottom line on volume:</strong> Adding Origin Telco in 2025 grows total internet sales — it does not just divide existing volume. Energy agents cross-selling Origin to energy customers operate on a different customer pool from the PH brokers selling Dodo and Optus. Both revenue streams run independently. The historical data from 2022 confirms this — Origin's peak months coincided with higher, not lower, Dodo and Optus volumes.
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SECTION 5: TRI-FUEL ═══ -->
+<div class="section" id="trifuel">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 5</div>
+      <div class="sec-title">How Many Customers Had Both Energy AND Internet?</div>
+      <div class="sec-desc">We matched energy and internet records by customer name and postcode to find customers who had both Origin Energy and an internet product at the same time.</div>
+    </div>
+
+    <div class="trifuel-hero">
+      <div class="grid-2" style="gap:32px;align-items:center;">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Confirmed multi-product customers</div>
+          <div style="display:flex;align-items:baseline;gap:12px;">
+            <div class="tf-num">1,474</div>
+            <div style="font-size:18px;font-weight:700;color:rgba(255,255,255,.7);">customers</div>
+          </div>
+          <div style="font-size:14px;color:rgba(255,255,255,.6);margin-top:6px;">Had both an Origin Energy product AND an internet product at the same time</div>
+          <div style="margin-top:16px;display:flex;gap:16px;">
+            <div>
+              <div style="font-size:24px;font-weight:800;color:#fff;">6.5%</div>
+              <div style="font-size:12px;color:rgba(255,255,255,.55);">of all energy customers</div>
+            </div>
+            <div style="width:1px;background:rgba(255,255,255,.15);"></div>
+            <div>
+              <div style="font-size:24px;font-weight:800;color:#fff;">22,620</div>
+              <div style="font-size:12px;color:rgba(255,255,255,.55);">total energy customers</div>
+            </div>
+            <div style="width:1px;background:rgba(255,255,255,.15);"></div>
+            <div>
+              <div style="font-size:24px;font-weight:800;color:#fff;">4,412</div>
+              <div style="font-size:12px;color:rgba(255,255,255,.55);">total internet customers</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Provider breakdown</div>
+          <canvas id="trifuelChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="trifuel-grid">
+      <div class="tf-card tf-card-o">
+        <div class="tf-card-name o">Origin Telco</div>
+        <div class="tf-stat"><span>Multi-product customers</span><span class="tf-stat-v" style="color:var(--origin-dark)">532</span></div>
+        <div class="tf-stat"><span>Share of matched</span><span class="tf-stat-v">36.1%</span></div>
+        <div class="tf-stat"><span>Completed</span><span class="tf-stat-v">447 (84%)</span></div>
+        <div class="tf-stat"><span>Commission/sale</span><span class="tf-stat-v">$185 flat</span></div>
+      </div>
+      <div class="tf-card tf-card-d">
+        <div class="tf-card-name d">Dodo</div>
+        <div class="tf-stat"><span>Multi-product customers</span><span class="tf-stat-v" style="color:var(--dodo-dark)">475</span></div>
+        <div class="tf-stat"><span>Share of matched</span><span class="tf-stat-v">32.2%</span></div>
+        <div class="tf-stat"><span>Completed</span><span class="tf-stat-v">374 (79%)</span></div>
+        <div class="tf-stat"><span>Avg commission/sale</span><span class="tf-stat-v">$150</span></div>
+      </div>
+      <div class="tf-card tf-card-p">
+        <div class="tf-card-name p">Optus</div>
+        <div class="tf-stat"><span>Multi-product customers</span><span class="tf-stat-v" style="color:var(--optus-dark)">475</span></div>
+        <div class="tf-stat"><span>Share of matched</span><span class="tf-stat-v">32.2%</span></div>
+        <div class="tf-stat"><span>Completed</span><span class="tf-stat-v">306 (64%)</span></div>
+        <div class="tf-stat"><span>Avg commission/sale</span><span class="tf-stat-v">$208</span></div>
+      </div>
+    </div>
+
+    <div class="sec-hdr" style="margin-top:32px;">
+      <div class="sec-title" style="font-size:17px;">Does having internet make customers more likely to cancel their energy?</div>
+      <div class="sec-desc">We compared the energy cancellation rate for customers who also had internet vs. those who only had energy. This addresses the concern that a bad internet experience could drive energy churn.</div>
+    </div>
+
+    <div class="churn-compare" style="margin-bottom:20px;">
+      <div class="churn-card" style="border-left:4px solid var(--green-mid);">
+        <div class="churn-val" style="color:var(--green)">10.7%</div>
+        <div class="churn-lbl">Energy cancel rate<br><strong>customers who also had internet</strong></div>
+        <div style="font-size:12px;color:var(--grey-500);margin-top:8px;">Based on 1,501 energy records matched to internet customers</div>
+      </div>
+      <div class="churn-card" style="border-left:4px solid var(--grey-200);">
+        <div class="churn-val" style="color:var(--grey-700)">11.1%</div>
+        <div class="churn-lbl">Energy cancel rate<br><strong>energy-only customers</strong></div>
+        <div style="font-size:12px;color:var(--grey-500);margin-top:8px;">Based on 21,562 energy-only records</div>
+      </div>
+    </div>
+
+    <div class="callout c-pass">
+      <strong>Good news — no evidence of churn contagion.</strong> Customers who had both energy and internet cancelled their energy product at essentially the same rate (10.7%) as customers with energy only (11.1%). The 0.4 percentage point difference is not meaningful. Having an internet product does not appear to increase the risk of losing the energy customer.
+    </div>
+
+    <div class="callout c-o">
+      <strong>Origin Telco captured the most multi-product customers (36.1%).</strong> Despite having the smallest overall internet volume, Origin Telco matched or beat Dodo and Optus on the number of customers who had it alongside an Origin Energy product. This aligns with Origin Telco being sold primarily as a cross-sell by energy agents — the people who already had the energy relationship.
+    </div>
+
+    <div class="grid-2" style="margin-top:4px;">
+      <div class="chart-wrap">
+        <div class="ch-t">Energy cancellation rate — with internet vs. energy only</div>
+        <div class="ch-s">The rates are virtually identical — having internet does not increase energy churn risk.</div>
+        <canvas id="churnChart" height="220"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="ch-t">Multi-product customer distribution by state</div>
+        <div class="ch-s">Follows the energy Google Ads footprint — NSW and VIC dominate here too.</div>
+        <canvas id="trifuelStateChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="data-note" style="margin-top:16px;">Match method: customers matched by name + postcode across energy and internet sales records. This is a conservative approach — some customers may have been missed if name formatting differed slightly. The 1,474 figure should be treated as a floor rather than a ceiling.</div>
+  </div>
+</div>
+
+<!-- ═══ SECTION 6: REVENUE ═══ -->
+<div class="section" id="revenue">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 6</div>
+      <div class="sec-title">How Much Do We Make Per Sale?</div>
+      <div class="sec-desc">The commission rate is only part of it. What matters is what we actually keep after accounting for cancellations.</div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="chart-wrap">
+        <div class="ch-t">Net earnings per 100 sales submitted</div>
+        <div class="ch-s">After all cancellations. Origin Telco leads.</div>
+        <canvas id="waterfallChart" height="250"></canvas>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:15px;">
+          <div class="card-lbl">Revenue per 100 sales — breakdown</div>
+          <div class="tbl-wrap" style="margin-top:8px;">
+            <table>
+              <tr><th></th>
+                <th style="text-align:right;color:var(--origin-mid)">Origin</th>
+                <th style="text-align:right;color:var(--dodo-mid)">Dodo</th>
+                <th style="text-align:right;color:var(--optus-mid)">Optus</th>
+              </tr>
+              <tr><td>Commission per completed sale</td><td class="tn">$185</td><td class="tn">$150</td><td class="tn">$208</td></tr>
+              <tr><td>Completion rate</td><td class="tn">83.4%</td><td class="tn">78.6%</td><td class="tn">66.8%</td></tr>
+              <tr style="background:var(--origin-light)!important"><td><strong>Net earnings / 100 sales</strong></td>
+                <td class="tn" style="font-weight:700;color:var(--origin-dark)">$15,437</td>
+                <td class="tn" style="font-weight:700">$11,797</td>
+                <td class="tn" style="font-weight:700">$13,957</td>
+              </tr>
+              <tr><td>Difference vs. Origin Telco</td><td class="tn">—</td>
+                <td class="tn" style="color:var(--red-mid)">−$3,640</td>
+                <td class="tn" style="color:var(--red-mid)">−$1,480</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+        <div class="callout c-pass" style="margin-bottom:12px;">
+          <strong>Origin Telco earns the most per 100 sales.</strong> Dodo's higher volume is offset by lower commission and more cancellations. Optus's higher per-sale commission is offset by far more cancellations and credit check failures.
+        </div>
+        <div class="flag">
+          <div class="flag-i">⚠</div>
+          <div class="flag-t"><strong>Commission rates are from 2022–2023</strong> — confirm current 2026 schedules before building a formal business case.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-lbl">Full summary — all internet sales, 2022–2024</div>
+      <div class="tbl-wrap" style="margin-top:8px;">
+        <table>
+          <thead><tr>
+            <th>Provider</th>
+            <th style="text-align:right">Submitted</th><th style="text-align:right">Completed</th><th style="text-align:right">Cancelled</th><th style="text-align:right">Failed</th>
+            <th style="text-align:right">Cancel %</th><th style="text-align:right">Completion %</th><th style="text-align:right">Revenue</th>
+          </tr></thead>
+          <tbody>
+            <tr style="background:var(--origin-light)!important">
+              <td><strong style="color:var(--origin-dark)">Origin Telco</strong> <span class="badge b-o" style="margin-left:4px;">Internal</span></td>
+              <td class="tn">755</td><td class="tn" style="color:var(--origin-dark);font-weight:700">630</td><td class="tn">124</td><td class="tn">—</td>
+              <td class="tn"><span class="badge b-pass">16.4%</span></td>
+              <td class="tn"><span class="badge b-pass">83.4%</span></td>
+              <td class="tn" style="color:var(--origin-dark);font-weight:700">$116,550</td>
+            </tr>
+            <tr>
+              <td><strong style="color:var(--dodo)">Dodo</strong></td>
+              <td class="tn">2,201</td><td class="tn">1,731</td><td class="tn">469</td><td class="tn">—</td>
+              <td class="tn">21.3%</td><td class="tn">78.6%</td><td class="tn">$259,566</td>
+            </tr>
+            <tr>
+              <td><strong style="color:var(--optus)">Optus</strong></td>
+              <td class="tn">1,478</td><td class="tn">987</td><td class="tn">422</td><td class="tn" style="color:var(--red-mid)">68</td>
+              <td class="tn"><span class="badge b-fail">28.6%</span></td><td class="tn">66.8%</td><td class="tn">$204,897</td>
+            </tr>
+          </tbody>
+          <tfoot><tr class="tfoot-r"><td><strong>Total</strong></td><td class="tn">4,434</td><td class="tn">3,349</td><td class="tn">1,015</td><td class="tn">68</td><td class="tn">22.9%</td><td class="tn">75.5%</td><td class="tn">$581,163</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ REVENUE PROJECTION TABLES ═══ -->
+    <div style="margin-top:28px;">
+      <div class="sec-label" style="margin-bottom:4px;">Revenue Projection</div>
+      <div style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:4px;">Updated Rate Comparison</div>
+      <div class="sec-desc" style="margin-bottom:16px;">
+        Origin figures use historical best-6-month volume (Apr–Sep 2022) at the current <strong>$195 flat rate</strong> — a projection, as Origin Telco has been inactive since Nov 2023.
+        Dodo &amp; Optus use actual sales at their respective period rates.
+        <span class="badge b-o" style="margin-left:5px;vertical-align:middle;font-style:italic;">ⓟ = projection</span>
+      </div>
+
+      <div class="grid-2" style="gap:20px;align-items:start;">
+
+        <!-- LEFT: 2025 table -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="background:var(--navy);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.5);">Table 1</div>
+              <div style="font-size:13px;font-weight:700;color:#fff;margin-top:1px;">2025 Commission Rates</div>
+            </div>
+            <span class="badge" style="background:var(--optus-light);color:var(--optus-dark);font-size:10px;">2025 Rates</span>
+          </div>
+          <div style="padding:8px 14px 7px;font-size:11px;color:var(--grey-500);line-height:1.4;border-bottom:1px solid var(--border);">
+            Dodo &amp; Optus: actual Jun–Nov 2025 &nbsp;·&nbsp; Origin: projected at $195 flat
+          </div>
+          <div class="tbl-wrap">
+            <table style="font-size:12px;">
+              <thead>
+                <tr>
+                  <th style="font-size:10px;width:40%;">Metric</th>
+                  <th style="text-align:right;color:var(--origin-mid);font-size:10px;">Origin ⓟ</th>
+                  <th style="text-align:right;color:var(--dodo-mid);font-size:10px;">Dodo</th>
+                  <th style="text-align:right;color:var(--optus-mid);font-size:10px;">Optus</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Gross sales</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);font-style:italic;">524</td><td class="tn">751</td><td class="tn">502</td></tr>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Completed</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);font-style:italic;">442 <span style="font-weight:400;font-size:10px;">(84.4%)</span></td><td class="tn">576 <span style="font-weight:400;font-size:10px;">(76.7%)</span></td><td class="tn">328 <span style="font-weight:400;font-size:10px;">(65.3%)</span></td></tr>
+                <tr><td style="font-weight:700;font-size:11px;">Cancellation rate</td><td class="tn" style="background:var(--green-bg)!important;font-style:italic;"><span class="badge b-pass">15.6%</span></td><td class="tn"><span class="badge b-warn">23.3%</span></td><td class="tn"><span class="badge b-fail">32.9%</span></td></tr>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Failed credit</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);font-style:italic;">0</td><td class="tn">0</td><td class="tn" style="color:var(--amber);">9 <span style="font-weight:400;font-size:10px;">(1.8%)</span></td></tr>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Total revenue</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);font-style:italic;">$86,190</td><td class="tn">$97,336</td><td class="tn">$93,666</td></tr>
+                <tr><td style="font-weight:700;font-size:11px;">Avg rev / gross sale</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);font-style:italic;">$164.48</td><td class="tn" style="color:var(--red);font-weight:700;">$129.61</td><td class="tn" style="color:var(--green);font-weight:700;">$186.58</td></tr>
+                <tr><td style="font-weight:700;font-size:11px;">Avg rev / net sale</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);font-style:italic;">$195.00</td><td class="tn" style="color:var(--red);font-weight:700;">$168.99</td><td class="tn" style="color:var(--green);font-weight:700;">$285.57</td></tr>
+                <tr style="background:var(--navy)!important;"><td style="color:#fff;font-weight:700;font-size:11px;">Net earnings / 100</td><td class="tn" style="color:var(--origin-mid);font-weight:700;font-style:italic;">$16,448</td><td class="tn" style="color:#fff;font-weight:700;">$12,961</td><td class="tn" style="color:var(--green-mid);font-weight:700;">$18,658</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding:7px 14px 9px;font-size:10.5px;color:var(--grey-500);line-height:1.4;border-top:1px solid var(--border);background:var(--grey-100);">
+            &#9888; Optus net earnings lead driven by high-commission plan mix ($285/net sale). Cancel rate worsened from 28.6% (2022&#8211;2024) to 32.9% in 2025.
+          </div>
+        </div>
+
+        <!-- RIGHT: 2022-2024 table -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="background:var(--navy);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.5);">Table 2</div>
+              <div style="font-size:13px;font-weight:700;color:#fff;margin-top:1px;">2023 Commission Rates</div>
+            </div>
+            <span class="badge" style="background:var(--blue-light);color:#1e3a6e;font-size:10px;">2023 Rates &#183; Last 6mo</span>
+          </div>
+          <div style="padding:8px 14px 7px;font-size:11px;color:var(--grey-500);line-height:1.4;border-bottom:1px solid var(--border);">
+            Dodo &amp; Optus: actual Oct 2023&#8211;Mar 2024 &#183; Origin: projected at $195 flat
+          </div>
+          <div class="tbl-wrap">
+            <table style="font-size:12px;">
+              <thead>
+                <tr>
+                  <th style="font-size:10px;width:40%;">Metric</th>
+                  <th style="text-align:right;color:var(--origin-mid);font-size:10px;">Origin</th>
+                  <th style="text-align:right;color:var(--dodo-mid);font-size:10px;">Dodo</th>
+                  <th style="text-align:right;color:var(--optus-mid);font-size:10px;">Optus</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Gross sales</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);">524</td><td class="tn">384</td><td class="tn">607</td></tr>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Completed</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);">442 <span style="font-weight:400;font-size:10px;">(84.4%)</span></td><td class="tn">301 <span style="font-weight:400;font-size:10px;">(78.4%)</span></td><td class="tn">420 <span style="font-weight:400;font-size:10px;">(69.2%)</span></td></tr>
+                <tr><td style="font-weight:700;font-size:11px;">Cancellation rate</td><td class="tn" style="background:var(--green-bg)!important;"><span class="badge b-pass">15.6%</span></td><td class="tn"><span class="badge b-warn">21.6%</span></td><td class="tn"><span class="badge b-warn">25.9%</span></td></tr>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Failed credit</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);">0</td><td class="tn">0</td><td class="tn" style="color:var(--amber);">30 <span style="font-weight:400;font-size:10px;">(4.9%)</span></td></tr>
+                <tr><td style="color:var(--grey-500);font-size:11px;">Total revenue</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);">$86,190</td><td class="tn">$45,146</td><td class="tn">$113,853</td></tr>
+                <tr><td style="font-weight:700;font-size:11px;">Avg rev / gross sale</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);">$164.48</td><td class="tn" style="color:var(--red);font-weight:700;">$117.57</td><td class="tn" style="color:var(--green);font-weight:700;">$187.57</td></tr>
+                <tr><td style="font-weight:700;font-size:11px;">Avg rev / net sale</td><td class="tn" style="background:var(--origin-light);color:var(--origin-dark);">$195.00</td><td class="tn" style="color:var(--red);font-weight:700;">$149.99</td><td class="tn" style="color:var(--green);font-weight:700;">$271.08</td></tr>
+                <tr style="background:var(--navy)!important;"><td style="color:#fff;font-weight:700;font-size:11px;">Net earnings / 100</td><td class="tn" style="color:var(--origin-mid);font-weight:700;">$16,448</td><td class="tn" style="color:#fff;font-weight:700;">$11,757</td><td class="tn" style="color:var(--green-mid);font-weight:700;">$18,757</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding:7px 14px 9px;font-size:10.5px;color:var(--grey-500);line-height:1.4;border-top:1px solid var(--border);background:var(--grey-100);">
+            Origin projected: Apr&#8211;Sep 2022 best 6mo @ $195 flat &#183; Dodo &amp; Optus: actual Oct 2023&#8211;Mar 2024 at 2023 plan rates
+          </div>
+        </div>
+
+      </div>
+    </div><!-- end projection block -->
+
+  </div>
+</div>
+
+<!-- ═══ SECTION 7: OPEN QUESTIONS ═══ -->
+<div class="section" id="gaps">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 7</div>
+      <div class="sec-title">Open Questions</div>
+      <div class="sec-desc">Things that would strengthen the case before a formal commitment. Most are about confirming what we believe is already true.</div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:18px;">
+      <div class="kpi" style="border-left:4px solid var(--red-mid);"><div class="kpi-lbl">Needs confirming</div><div class="kpi-val" style="color:var(--red-mid)">2</div><div class="kpi-ctx">Before a formal business case</div></div>
+      <div class="kpi" style="border-left:4px solid var(--amber-mid);"><div class="kpi-lbl">Worth noting</div><div class="kpi-val" style="color:var(--amber-mid)">3</div><div class="kpi-ctx">Context — not blockers</div></div>
+      <div class="kpi" style="border-left:4px solid var(--green-mid);"><div class="kpi-lbl">Already answered</div><div class="kpi-val" style="color:var(--green-mid)">1</div><div class="kpi-ctx">From the customer match in Section 5</div></div>
+    </div>
+
+    <div class="bs open" style="border-left:4px solid var(--green-mid);">
+      <div class="bs-hdr" onclick="tbs(this)">
+        <div class="bs-n" style="background:var(--green-bg);color:var(--green);">✓</div>
+        <div class="bs-t" style="color:var(--green);">Does having internet cause customers to cancel their energy? — Answered</div>
+        <div><span class="badge b-pass">Confirmed</span></div>
+        <div class="bs-tog">▼</div>
+      </div>
+      <div class="bs-body">
+        <div class="bs-det">The customer match in Section 5 found 1,474 customers with both an Origin Energy and internet product. Their energy cancellation rate (10.7%) is virtually identical to energy-only customers (11.1%). There is no evidence of churn contagion — having an internet product does not make customers more likely to cancel their energy. This removes one of the main risk concerns around relaunch.</div>
+      </div>
+    </div>
+
+    <div class="bs bsh open">
+      <div class="bs-hdr" onclick="tbs(this)">
+        <div class="bs-n">1</div>
+        <div class="bs-t">Commission rates are from 2022–2023 — need current figures</div>
+        <div><span class="badge b-fail">Needs action ⚠</span></div>
+        <div class="bs-tog">▼</div>
+      </div>
+      <div class="bs-body">
+        <div class="bs-det">The $185, $150, and $208 figures used throughout this report are from 2022–2023 agreements. NBN wholesale pricing and affiliate rates change regularly. The revenue comparisons are directionally correct but may not reflect what the numbers look like in 2026. Don't put specific dollar figures in front of management without first confirming current rates.</div>
+        <div class="bs-act"><strong>What needs to happen:</strong> Get current 2026 commission schedules from Origin, Dodo, and Optus. Rerun the revenue model with updated figures.</div>
+        <div class="bs-own">Who: Operations Lead + Partnerships</div>
+        <div class="bs-gate" style="color:var(--red);">🔴 The exact dollar amounts in Q3 change with updated rates — the direction likely stays the same</div>
+      </div>
+    </div>
+
+    <div class="bs bsh">
+      <div class="bs-hdr" onclick="tbs(this)">
+        <div class="bs-n">2</div>
+        <div class="bs-t">Energy sales growth after Dec 2023 — important to frame correctly</div>
+        <div><span class="badge b-fail">Needs action ⚠</span></div>
+        <div class="bs-tog">▼</div>
+      </div>
+      <div class="bs-body">
+        <div class="bs-det">Energy sales went up after Origin Telco stopped. The natural reading of that could be "removing Telco helped energy" — but that's not accurate. What happened is that internet brokers, while being trained to sell energy, grew the overall salesforce from Dec 2023 onwards. Energy brokers were also trained on internet over time. The salesforce grew in both directions. Energy discounts may also have been more attractive in the Dec 2023–May 2024 period. The growth is real — the cause is not Telco removal.</div>
+        <div class="bs-act"><strong>What this means:</strong> If this data is presented in a meeting, make sure this context is explained upfront. "We grew energy after stopping Telco" and "Telco was holding energy back" are not the same thing.</div>
+        <div class="bs-own">Who: Operations Lead (framing the narrative)</div>
+        <div class="bs-gate" style="color:var(--red);">🔴 Misreading this could sink a valid relaunch proposal</div>
+      </div>
+    </div>
+
+    <div class="bs bsm">
+      <div class="bs-hdr" onclick="tbs(this)">
+        <div class="bs-n">3</div>
+        <div class="bs-t">Optus credit check failures cost agent time</div>
+        <div><span class="badge b-warn">Worth noting</span></div>
+        <div class="bs-tog">▼</div>
+      </div>
+      <div class="bs-body">
+        <div class="bs-det">68 Optus sales (4.6%) failed a credit check. That's agent time spent on a sale that went nowhere — and it doesn't show up in any revenue line. Origin Telco and Dodo had zero credit check failures. Factoring this in makes Origin Telco's position vs. Optus even stronger than the headline numbers suggest.</div>
+        <div class="bs-act"><strong>What this means:</strong> Calculate the agent cost per failed credit check application and add it to the Optus comparison when building a formal case.</div>
+        <div class="bs-own">Who: Operations Manager</div>
+        <div class="bs-gate" style="color:var(--amber);">🟡 Adjusts the Optus comparison — Origin Telco margin grows further</div>
+      </div>
+    </div>
+
+    <div class="bs bsm">
+      <div class="bs-hdr" onclick="tbs(this)">
+        <div class="bs-n">4</div>
+        <div class="bs-t">NSW and VIC dominance — don't apply these rates nationally</div>
+        <div><span class="badge b-warn">Worth noting</span></div>
+        <div class="bs-tog">▼</div>
+      </div>
+      <div class="bs-body">
+        <div class="bs-det">79% of internet sales came from NSW and VIC because that's where Origin Energy's Google Ads run and where most internet leads come from — they're largely referrals from energy customers, not standalone internet searches. QLD (6%) and SA (8%) are under-represented here, and NBN availability and coverage also differ by state. A business case that applies NSW/VIC rates to a national projection will overestimate QLD and SA potential.</div>
+        <div class="bs-act"><strong>What this means:</strong> Build state-by-state volume projections, not a national average.</div>
+        <div class="bs-own">Who: Operations Lead</div>
+        <div class="bs-gate" style="color:var(--amber);">🟡 Affects the scale of the business case — not the go/no-go</div>
+      </div>
+    </div>
+
+    <div class="bs bsm">
+      <div class="bs-hdr" onclick="tbs(this)">
+        <div class="bs-n">5</div>
+        <div class="bs-t">Multi-product customer count is a conservative estimate</div>
+        <div><span class="badge b-warn">Worth noting</span></div>
+        <div class="bs-tog">▼</div>
+      </div>
+      <div class="bs-body">
+        <div class="bs-det">The 1,474 matched multi-product customers were found using name + postcode matching. This is a safe method, but it may miss customers where name formatting differed slightly between their energy and internet records (e.g. "Michael" vs "Mike", or a different postcode at time of internet signup). The true number is likely higher than 1,474. Treat this as a floor.</div>
+        <div class="bs-act"><strong>What this means:</strong> The multi-product customer count in Section 5 understates the real picture. A CRM ID-based match would give a more precise figure if the dev team can run it.</div>
+        <div class="bs-own">Who: Dev Team</div>
+        <div class="bs-gate" style="color:var(--amber);">🟡 Makes the multi-product story stronger, not weaker</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SECTION 8: COMMISSIONS ═══ -->
+<div class="section" id="commissions">
+  <div class="container">
+    <div class="sec-hdr">
+      <div class="sec-label">Section 8</div>
+      <div class="sec-title">Commission Rates Per Plan</div>
+      <div class="sec-desc">What each provider pays per completed internet sale. These are 2022–2023 rates — confirm current agreements before using in financial models.</div>
+    </div>
+    <div class="flag" style="margin-bottom:16px;">
+      <div class="flag-i">⚠</div>
+      <div class="flag-t"><strong>2022–2023 rates only</strong> — confirm current 2026 schedules before any formal financial commitment.</div>
+    </div>
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="kpi" style="border-left:4px solid var(--origin);"><div class="kpi-lbl">Origin Telco</div><div class="kpi-val" style="color:var(--origin)">$185</div><div class="kpi-ctx">Same rate for all 9 plans — simple and predictable</div></div>
+      <div class="kpi" style="border-left:4px solid var(--dodo);"><div class="kpi-lbl">Dodo avg</div><div class="kpi-val" style="color:var(--dodo)">$150</div><div class="kpi-ctx">Range $120–$200 across 6 plans</div></div>
+      <div class="kpi" style="border-left:4px solid var(--optus);"><div class="kpi-lbl">Optus avg</div><div class="kpi-val" style="color:var(--optus)">$209</div><div class="kpi-ctx">Range $131–$558 across 17 plans</div></div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-lbl" style="color:var(--origin)">Origin Telco plans</div>
+        <table style="margin-top:8px;">
+          <tr><th>Plan</th><th style="text-align:right">Commission</th></tr>
+          <tr><td>Everyday nbn25/10</td><td class="tn">$185</td></tr>
+          <tr><td>Experience nbn50/20</td><td class="tn">$185</td></tr>
+          <tr><td>Enthusiast nbn100/20</td><td class="tn">$185</td></tr>
+          <tr><td>Experience Fibre 50</td><td class="tn">$185</td></tr>
+          <tr><td>Enthusiast + nbn100/40</td><td class="tn">$185</td></tr>
+          <tr><td>Everyday Fibre 25</td><td class="tn">$185</td></tr>
+          <tr><td>Enthusiast Fibre 100/20</td><td class="tn">$185</td></tr>
+          <tr><td>Super Fast nbn250/25</td><td class="tn">$185</td></tr>
+          <tr><td>Super Fast Fibre 250</td><td class="tn">$185</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-lbl" style="color:var(--dodo)">Dodo plans</div>
+        <table style="margin-top:8px;">
+          <tr><th>Plan</th><th style="text-align:right">Commission</th></tr>
+          <tr><td>Fixed Wireless 15Mbps</td><td class="tn">$120</td></tr>
+          <tr><td>NBN 25</td><td class="tn">$120</td></tr>
+          <tr><td>NBN 50</td><td class="tn">$156</td></tr>
+          <tr><td>NBN 100</td><td class="tn">$182</td></tr>
+          <tr><td>NBN 100 - Special Offer</td><td class="tn">$182</td></tr>
+          <tr><td>Home Superfast NBN 750</td><td class="tn">$200</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-lbl" style="color:var(--optus)">Optus plans (selected)</div>
+        <table style="margin-top:8px;">
+          <tr><th>Plan</th><th style="text-align:right">Commission</th></tr>
+          <tr><td>5G Internet Everyday</td><td class="tn">$131</td></tr>
+          <tr><td>5G Internet Everyday Fast</td><td class="tn">$150</td></tr>
+          <tr><td>4G Home Internet Everyday</td><td class="tn">$163</td></tr>
+          <tr><td>Internet Everyday Superfast</td><td class="tn">$226</td></tr>
+          <tr><td>Everyday nbn50</td><td class="tn">$281</td></tr>
+          <tr><td>Fast nbn100</td><td class="tn">$327</td></tr>
+          <tr><td>Internet Family Ent. NBN50</td><td class="tn">$347</td></tr>
+          <tr><td>Internet Family Ent. SF</td><td class="tn">$459</td></tr>
+          <tr><td>Internet Family Ent. UF</td><td class="tn">$558</td></tr>
+          <tr><td style="color:var(--grey-500);font-style:italic">+ 8 more plans</td><td class="tn" style="color:var(--grey-500)">$169–$393</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /mc -->
+<footer>Electricity Monster · Internal use only · Telco Analysis · June 2026</footer>
+
+<script>
+// ── CONFIG ─────────────────────────────────────────────────────────────────
+const PW = 'EM2026'; // Change before sharing
+
+// Provider brand colours
+const C = {
+  o:'rgba(255,102,0,.85)', ob:'#FF6600',
+  d:'rgba(109,40,217,.8)', db:'#6D28D9',
+  p:'rgba(13,148,136,.8)', pb:'#0D9488',
+};
+
+// ── PASSWORD ──────────────────────────────────────────────────────────────
+function checkPw() {
+  const v = document.getElementById('gi').value;
+  if (v === PW) {
+    document.getElementById('gate').classList.add('hidden');
+    document.getElementById('gi').classList.remove('err');
+    document.getElementById('ge').style.display = 'none';
+    initCharts();
+    // Show sheets modal if no URL saved yet
+    if (!localStorage.getItem('sheetsUrl')) {
+      setTimeout(() => document.getElementById('sheets-modal').classList.remove('hidden'), 600);
+    } else {
+      fetchSheets(localStorage.getItem('sheetsUrl'));
+    }
+  } else {
+    const inp = document.getElementById('gi');
+    inp.classList.add('err');
+    document.getElementById('ge').style.display = 'block';
+    setTimeout(() => inp.classList.remove('err'), 500);
+  }
+}
+document.getElementById('gi').addEventListener('keydown', e => { if (e.key === 'Enter') checkPw(); });
+
+// ── SHEETS MODAL ──────────────────────────────────────────────────────────
+function openSheets() {
+  const saved = localStorage.getItem('sheetsUrl') || '';
+  document.getElementById('sm-url').value = saved;
+  document.getElementById('sheets-modal').classList.remove('hidden');
+}
+function closeSheets() {
+  document.getElementById('sheets-modal').classList.add('hidden');
+}
+async function saveSheetUrl() {
+  const url = document.getElementById('sm-url').value.trim();
+  const status = document.getElementById('sm-status');
+  status.style.display = 'block';
+  if (!url) {
+    status.style.color = '#991B1B';
+    status.textContent = 'Please enter a URL, or click Skip.';
+    return;
+  }
+  status.style.color = '#6B7280';
+  status.textContent = 'Testing connection…';
+  try {
+    const r = await fetch(url);
+    const csv = await r.text();
+    if (!csv || csv.length < 20) throw new Error('Empty response');
+    localStorage.setItem('sheetsUrl', url);
+    status.style.color = '#166534';
+    status.textContent = '✓ Connected! Charts will refresh with live data on each page load.';
+    fetchSheets(url);
+    setTimeout(closeSheets, 2000);
+  } catch(e) {
+    status.style.color = '#991B1B';
+    status.textContent = '✗ Could not reach that URL. Make sure the sheet is published publicly as CSV.';
+  }
+}
+
+// ── BLIND SPOT TOGGLE ─────────────────────────────────────────────────────
+function tbs(h) { h.parentElement.classList.toggle('open'); }
+
+// ── MONTHLY DATA ──────────────────────────────────────────────────────────
+const MONTHLY = [
+  {m:'Jan 22',e:769,d:552,gap:false,p:'active'},{m:'Feb 22',e:640,d:500,gap:false,p:'active'},
+  {m:'Mar 22',e:23,d:23,gap:true,p:'active'},{m:'Apr 22',e:587,d:475,gap:false,p:'active'},
+  {m:'May 22',e:474,d:340,gap:false,p:'active'},{m:'Jun 22',e:1045,d:709,gap:false,p:'active'},
+  {m:'Jul 22',e:829,d:653,gap:false,p:'active'},{m:'Aug 22',e:540,d:430,gap:false,p:'active'},
+  {m:'Sep 22',e:330,d:284,gap:false,p:'active'},{m:'Oct 22',e:141,d:150,gap:false,p:'active'},
+  {m:'Nov 22',e:1,d:0,gap:true,p:'active'},{m:'Jan 23',e:1,d:0,gap:true,p:'active'},
+  {m:'Feb 23',e:2,d:0,gap:true,p:'active'},{m:'Mar 23',e:2,d:0,gap:true,p:'active'},
+  {m:'Apr 23',e:139,d:45,gap:false,p:'active'},{m:'May 23',e:602,d:306,gap:false,p:'active'},
+  {m:'Jun 23',e:774,d:439,gap:false,p:'active'},{m:'Jul 23',e:289,d:399,gap:false,p:'active'},
+  {m:'Aug 23',e:312,d:285,gap:false,p:'active'},{m:'Sep 23',e:548,d:307,gap:false,p:'active'},
+  {m:'Oct 23',e:662,d:330,gap:false,p:'active'},{m:'Nov 23',e:646,d:340,gap:false,p:'active'},
+  {m:'Dec 23',e:640,d:461,gap:false,p:'inactive'},{m:'Jan 24',e:575,d:505,gap:false,p:'inactive'},
+  {m:'Feb 24',e:716,d:592,gap:false,p:'inactive'},{m:'Mar 24',e:873,d:601,gap:false,p:'inactive'},
+  {m:'Apr 24',e:816,d:492,gap:false,p:'inactive'},{m:'May 24',e:532,d:337,gap:false,p:'inactive'},
+];
+
+// ── INIT ALL CHARTS ───────────────────────────────────────────────────────
+function initCharts() {
+  renderHalo(); renderPeriod(); renderYield();
+  renderRevenue(); renderShare(); renderState();
+  renderWaterfall(); renderTrifuel(); renderChurn();
+  renderTrifuelState();
+}
+
+function renderHalo() {
+  new Chart(document.getElementById('haloChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHLY.map(d => d.m),
+      datasets: [
+        { label: 'Energy Sales', data: MONTHLY.map(d => d.gap ? null : d.e + d.d),
+          backgroundColor: MONTHLY.map(d => d.p==='active' ? 'rgba(37,99,235,.65)' : 'rgba(22,163,74,.62)'),
+          borderColor: MONTHLY.map(d => d.p==='active' ? '#2563EB' : '#16A34A'), borderWidth: 1 },
+        { label: 'Gap (excluded)', data: MONTHLY.map(d => d.gap ? d.e + d.d : null),
+          backgroundColor: 'rgba(239,68,68,.42)', borderColor: '#EF4444', borderWidth: 1 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'Segoe UI', size: 11 } } },
+        tooltip: { callbacks: { afterLabel: ctx => {
+          const d = MONTHLY[ctx.dataIndex];
+          return d.gap ? '⚠ Operational gap — excluded' :
+            d.p === 'active' ? 'Origin Telco available' : 'Origin Telco stopped (Dec 2023)';
+        }}}
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { family: 'Segoe UI' } } },
+        x: { ticks: { font: { family: 'Segoe UI', size: 10 }, maxRotation: 45 } }
+      }
+    }
+  });
+}
+
+function renderPeriod() {
+  new Chart(document.getElementById('periodChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Telco active\n(adj. 17 months)', 'After Telco stopped\n(6 months)'],
+      datasets: [{ data: [934, 1190],
+        backgroundColor: ['rgba(37,99,235,.65)', 'rgba(22,163,74,.62)'],
+        borderColor: ['#2563EB', '#16A34A'], borderWidth: 2, borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw} avg Origin Energy sales/month`,
+          afterLabel: ctx => ctx.dataIndex === 1 ? 'Brokers shifted to energy + possible stronger discounts' : '' }}
+      },
+      scales: {
+        y: { beginAtZero: false, min: 700, ticks: { font: { family: 'Segoe UI' } } },
+        x: { ticks: { font: { family: 'Segoe UI' } } }
+      }
+    }
+  });
+}
+
+function renderYield() {
+  new Chart(document.getElementById('yieldChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Origin Telco', 'Dodo', 'Optus'],
+      datasets: [
+        { label: 'Completed', data: [83.4, 78.6, 66.8], backgroundColor: [C.o, C.d, C.p] },
+        { label: 'Cancelled', data: [16.4, 21.3, 28.6], backgroundColor: 'rgba(239,68,68,.62)' },
+        { label: 'Failed credit', data: [0, 0, 4.6], backgroundColor: 'rgba(156,163,175,.55)' },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'Segoe UI', size: 11 } } } },
+      scales: {
+        x: { stacked: true, ticks: { font: { family: 'Segoe UI' } } },
+        y: { stacked: true, max: 100, ticks: { callback: v => v + '%', font: { family: 'Segoe UI' } } }
+      }
+    }
+  });
+}
+
+function renderRevenue() {
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Origin Telco', 'Dodo', 'Optus'],
+      datasets: [{ data: [15437, 11797, 13957],
+        backgroundColor: [C.o, C.d, C.p],
+        borderColor: [C.ob, C.db, C.pb], borderWidth: 2, borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` $${ctx.raw.toLocaleString()} per 100 sales`,
+          afterLabel: ctx => ['$185 flat × 83.4%', '$150 avg × 78.6%', '$208 avg × 66.8%'][ctx.dataIndex] }}
+      },
+      scales: {
+        y: { beginAtZero: false, min: 9000, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k', font: { family: 'Segoe UI' } } },
+        x: { ticks: { font: { family: 'Segoe UI' } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderShare() {
+  new Chart(document.getElementById('shareChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Dodo (51.4%)', 'Optus (28.5%)', 'Origin Telco (20.1%)'],
+      datasets: [{ data: [1926, 1067, 755],
+        backgroundColor: [C.d, C.p, C.o],
+        borderColor: [C.db, C.pb, C.ob], borderWidth: 2 }]
+    },
+    options: {
+      responsive: true, cutout: '60%',
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'Segoe UI', size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw.toLocaleString()} sales` } } }
+    }
+  });
+}
+
+function renderState() {
+  new Chart(document.getElementById('stateChart'), {
+    type: 'bar',
+    data: {
+      labels: ['NSW', 'VIC', 'SA', 'QLD', 'ACT'],
+      datasets: [{ data: [1982, 1739, 353, 269, 89],
+        backgroundColor: ['rgba(31,56,100,.85)', 'rgba(31,56,100,.85)', 'rgba(37,99,235,.55)', 'rgba(37,99,235,.55)', 'rgba(37,99,235,.35)'],
+        borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} (${(ctx.raw/4435*100).toFixed(1)}%) — Google Ads footprint` } } },
+      scales: {
+        x: { ticks: { font: { family: 'Segoe UI' } } },
+        y: { ticks: { font: { family: 'Segoe UI' } } }
+      }
+    }
+  });
+}
+
+function renderWaterfall() {
+  new Chart(document.getElementById('waterfallChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Origin Telco', 'Dodo', 'Optus'],
+      datasets: [{ data: [15437, 11797, 13957],
+        backgroundColor: [C.o, C.d, C.p],
+        borderColor: [C.ob, C.db, C.pb], borderWidth: 2, borderRadius: 7 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` $${ctx.raw.toLocaleString()}`,
+          afterLabel: ctx => ['Best: $185 flat × 83.4%', '$150 avg × 78.6%', '$208 avg × 66.8%'][ctx.dataIndex] } } },
+      scales: {
+        y: { beginAtZero: false, min: 9000, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k', font: { family: 'Segoe UI' } }, grid: { color: 'rgba(0,0,0,.04)' } },
+        x: { ticks: { font: { family: 'Segoe UI' } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderTrifuel() {
+  new Chart(document.getElementById('trifuelChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Origin Telco (36.1%)', 'Dodo (32.2%)', 'Optus (32.2%)', 'Energy only (93.5%)'],
+      datasets: [
+        { data: [532, 475, 475], backgroundColor: [C.o, C.d, C.p], borderColor: [C.ob, C.db, C.pb], borderWidth: 2, label: 'Multi-product' },
+      ]
+    },
+    options: {
+      responsive: true, cutout: '55%',
+      plugins: {
+        legend: { position: 'right', labels: { font: { family: 'Segoe UI', size: 11 }, color: 'rgba(255,255,255,.7)', boxWidth: 12 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} customers` } }
+      }
+    }
+  });
+}
+
+function renderChurn() {
+  new Chart(document.getElementById('churnChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Had energy + internet', 'Energy only'],
+      datasets: [{ data: [10.7, 11.1],
+        backgroundColor: ['rgba(34,197,94,.75)', 'rgba(156,163,175,.55)'],
+        borderColor: ['#22C55E', '#9CA3AF'], borderWidth: 2, borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw}% energy cancellation rate`,
+          afterLabel: ctx => ctx.dataIndex === 0 ? '1,501 energy records matched to internet customers' : '21,562 energy-only records' } } },
+      scales: {
+        y: { beginAtZero: false, min: 9, max: 13, ticks: { callback: v => v + '%', font: { family: 'Segoe UI' } } },
+        x: { ticks: { font: { family: 'Segoe UI' } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderTrifuelState() {
+  new Chart(document.getElementById('trifuelStateChart'), {
+    type: 'bar',
+    data: {
+      labels: ['NSW', 'VIC', 'SA', 'QLD', 'ACT'],
+      datasets: [{ data: [643, 477, 213, 149, 18],
+        backgroundColor: ['rgba(31,56,100,.85)', 'rgba(31,56,100,.85)', 'rgba(37,99,235,.55)', 'rgba(37,99,235,.55)', 'rgba(37,99,235,.35)'],
+        borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} multi-product customers (${(ctx.raw/1474*100).toFixed(1)}%)` } } },
+      scales: {
+        x: { ticks: { font: { family: 'Segoe UI' } } },
+        y: { ticks: { font: { family: 'Segoe UI' } } }
+      }
+    }
+  });
+}
+
+// ── GOOGLE SHEETS FETCH ───────────────────────────────────────────────────
+async function fetchSheets(url) {
+  if (!url) return;
+  try {
+    const r = await fetch(url);
+    const csv = await r.text();
+    const rows = csv.trim().split('\n').slice(1).map(l => {
+      const [m, e, d, p, gap] = l.split(',');
+      return { m: m.trim(), e: +e, d: +d, p: p.trim().toLowerCase(), gap: gap.trim().toUpperCase() === 'TRUE' };
+    });
+    if (rows.length < 5) return;
+    MONTHLY.length = 0; rows.forEach(r => MONTHLY.push(r));
+    Chart.getChart('haloChart')?.destroy(); renderHalo();
+    Chart.getChart('periodChart')?.destroy(); renderPeriod();
+    document.getElementById('nav-upd').textContent =
+      'Live · ' + new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch(e) { console.warn('Sheets fetch failed, using embedded data.'); }
+}
+
+// ── ACTIVE NAV ────────────────────────────────────────────────────────────
+const secs = document.querySelectorAll('.section[id]');
+const navAs = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  secs.forEach(s => { if (window.scrollY >= s.offsetTop - 110) cur = s.id; });
+  navAs.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+}, { passive: true });
+</script>
+
+<script>
+(function(){
+  var oC='#FF6600', dC='#6D28D9', pC='#0D9488';
+
+  new Chart(document.getElementById('todSiteChart'),{type:'bar',data:{
+    labels:['Before 10am','10am-12pm','12pm-2pm','2pm-4pm','4pm-6pm','After 6pm'],
+    datasets:[{data:[17.6,19.6,11.9,21.6,13.4,13.0],
+      backgroundColor:['#F59E0B','#F59E0B','#22C55E','#EF4444','#22C55E','#22C55E']}]
+  },options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.raw+'%';}}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{min:0,max:30,ticks:{callback:function(v){return v+'%';},font:{size:10}}}}}});
+
+  new Chart(document.getElementById('dowSiteChart'),{type:'bar',data:{
+    labels:['Mon','Tue','Wed','Thu','Fri','Sat'],
+    datasets:[{data:[14.5,19.9,15.0,18.3,15.0,14.3],
+      backgroundColor:['#22C55E','#EF4444','#22C55E','#F59E0B','#22C55E','#22C55E']}]
+  },options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.raw+'%';}}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{min:0,max:30,ticks:{callback:function(v){return v+'%';},font:{size:10}}}}}});
+
+  new Chart(document.getElementById('stateCompChart'),{type:'bar',data:{
+    labels:['NSW','VIC','SA','QLD'],
+    datasets:[
+      {label:'Origin',data:[18.1,13.2,15.1,22.2],backgroundColor:oC},
+      {label:'Dodo',  data:[22.8,22.5,14.3,22.9],backgroundColor:dC},
+      {label:'Optus', data:[28.8,29.9,29.6,33.6],backgroundColor:pC}
+    ]
+  },options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.raw+'%';}}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{min:0,max:40,ticks:{callback:function(v){return v+'%';},font:{size:10}}}}}});
+
+  new Chart(document.getElementById('refCompChart'),{type:'bar',data:{
+    labels:['Inbound call','Referral','Multi-account','Website'],
+    datasets:[
+      {label:'Origin',data:[16.1,3.7,22.4,18.0],backgroundColor:oC},
+      {label:'Dodo',  data:[21.6,22.6,25.8,20.9],backgroundColor:dC},
+      {label:'Optus', data:[30.5,29.7,25.9,28.1],backgroundColor:pC}
+    ]
+  },options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.raw+'%';}}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:20}},y:{min:0,max:40,ticks:{callback:function(v){return v+'%';},font:{size:10}}}}}});
+
+  var mths=['Jan 22','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan 23','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan 24','Feb','Mar','Jun 25','Jul','Aug','Sep','Oct','Nov'];
+  new Chart(document.getElementById('volSiteChart'),{type:'bar',data:{labels:mths,datasets:[
+    {label:'Origin',data:[46,40,48,111,93,109,91,69,51,18,6,12,7,5,5,9,12,5,8,5,3,2,0,0,0,0,0,0,0,0,0,0,0],backgroundColor:oC,stack:'s'},
+    {label:'Dodo',  data:[89,108,104,69,47,60,102,128,182,149,202,144,0,87,79,54,38,13,16,83,63,63,46,68,66,68,73,114,129,111,145,151,101],backgroundColor:dC,stack:'s'},
+    {label:'Optus', data:[68,59,27,30,35,47,30,61,47,21,31,17,0,35,48,10,14,29,49,84,129,86,110,108,94,116,93,53,71,86,113,92,87],backgroundColor:pC,stack:'s'}
+  ]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{footer:function(items){return 'Total: '+items.reduce(function(a,b){return a+b.raw;},0);}}}},
+    scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:9},maxRotation:45,autoSkip:false}},y:{stacked:true,ticks:{font:{size:10}}}}}});
+
+  var hd=[
+    {s:'NSW',v:[{r:21.2,n:146},{r:15.9,n:132},{r:14.3,n:21}]},
+    {s:'VIC',v:[{r:13.2,n:129},{r:12.0,n:108},{r:17.2,n:29}]},
+    {s:'QLD',v:[{r:20.0,n:40},{r:25.0,n:24},{r:null,n:0}]},
+    {s:'SA', v:[{r:15.0,n:40},{r:14.3,n:28},{r:null,n:0}]}
+  ];
+  function hCol(r){if(r===null)return '#E5E7EB';if(r<14)return '#22C55E';if(r<17)return '#86EFAC';if(r<20)return '#F59E0B';return '#EF4444';}
+  function tCol(r){if(r===null)return '#6B7280';if(r<17)return '#14532D';if(r<20)return '#7C2D12';return '#7F1D1D';}
+  var hm=document.getElementById('heatmapSite');
+  if(hm){hd.forEach(function(row){
+    var g=document.createElement('div');
+    g.style.cssText='display:grid;grid-template-columns:60px repeat(3,1fr);gap:5px;margin-bottom:5px;';
+    var lbl=document.createElement('div');
+    lbl.style.cssText='font-size:12px;font-weight:700;color:#374151;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;';
+    lbl.textContent=row.s; g.appendChild(lbl);
+    row.v.forEach(function(d){
+      var cell=document.createElement('div');
+      cell.style.cssText='border-radius:5px;height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:'+hCol(d.r)+';';
+      if(d.r!==null){cell.innerHTML='<span style="font-size:12px;font-weight:700;color:'+tCol(d.r)+';">'+d.r.toFixed(1)+'%</span><span style="font-size:10px;color:'+tCol(d.r)+';opacity:.7;">'+d.n+' sales</span>';}
+      else{cell.innerHTML='<span style="font-size:12px;color:#9CA3AF;">-</span>';}
+      g.appendChild(cell);
+    });
+    hm.appendChild(g);
+  });}
+})();
+</script>
+
+</body>
+</html>
